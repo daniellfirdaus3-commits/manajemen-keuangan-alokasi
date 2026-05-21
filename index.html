@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FinTrack - Uang Saku & Investasi 2029</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <!-- Chart.js CDN untuk Grafik -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen">
+
+    <!-- TOP NAVIGATION BAR -->
+    <nav class="bg-[#1F497D] text-white p-4 shadow-md sticky top-0 z-50">
+        <div class="max-w-6xl mx-auto flex justify-between items-center">
+            <h1 class="text-xl font-bold tracking-wide flex items-center gap-2">
+                <span>💰</span> FinTrack Dashboard
+            </h1>
+            <span class="text-xs bg-sky-600/50 px-3 py-1 rounded-full border border-sky-400">Target Lulus 2029</span>
+        </div>
+    </nav>
+
+    <main class="max-w-6xl mx-auto p-4 md:p-6 space-y-6">
+        
+        <!-- ROW 1: INPUT UANG SAKU -->
+        <section class="bg-white p-4 rounded-2xl shadow-xs border border-slate-200 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+            <div>
+                <h2 class="text-lg font-bold text-[#1F497D]">Atur Anggaran Mingguan</h2>
+                <p class="text-xs text-slate-500">Ubah nominal di bawah ini untuk kalkulasi otomatis seluruh pos</p>
+            </div>
+            <div class="flex items-center gap-2 w-full md:w-auto">
+                <span class="font-semibold text-slate-600">Rp</span>
+                <input type="number" id="inputUangSaku" value="400000" step="50000" oninput="updateAlokasi()" 
+                    class="w-full md:w-48 px-3 py-2 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#1F497D] font-bold text-lg text-right text-[#1F497D]">
+            </div>
+        </section>
+
+        <!-- ROW 2: METRIC CARDS (SISA BUDGET) -->
+        <section class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <!-- Kebutuhan Card -->
+            <div class="bg-white p-5 rounded-2xl shadow-xs border-l-4 border-emerald-500 border border-slate-200">
+                <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">🟢 Sisa Budget Kebutuhan (50%)</p>
+                <h3 id="sisaKebutuhan" class="text-2xl font-black text-slate-800 mt-1">Rp 0</h3>
+                <p id="paguKebutuhan" class="text-xs text-slate-400 mt-2">Pagu awal: Rp 0</p>
+            </div>
+            <!-- Keinginan Card -->
+            <div class="bg-white p-5 rounded-2xl shadow-xs border-l-4 border-amber-500 border border-slate-200">
+                <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">🟡 Sisa Budget Keinginan (20%)</p>
+                <h3 id="sisaKeinginan" class="text-2xl font-black text-slate-800 mt-1">Rp 0</h3>
+                <p id="paguKeinginan" class="text-xs text-slate-400 mt-2">Pagu awal: Rp 0</p>
+            </div>
+            <!-- Investasi Card -->
+            <div class="bg-white p-5 rounded-2xl shadow-xs border-l-4 border-sky-500 border border-slate-200">
+                <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">🔵 Total Investasi Masuk (30%)</p>
+                <h3 id="totalInvestasi" class="text-2xl font-black text-sky-700 mt-1">Rp 0</h3>
+                <p id="targetInvestasi" class="text-xs text-slate-400 mt-2">Target alokasi: Rp 0</p>
+            </div>
+        </section>
+
+        <!-- ROW 3: INPUT TRANSAKSI & GRAFIK -->
+        <section class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <!-- Form Tambah Transaksi -->
+            <div class="bg-white p-5 rounded-2xl shadow-xs border border-slate-200 lg:col-span-1">
+                <h3 class="text-md font-bold text-[#1F497D] mb-4 flex items-center gap-2">
+                    ➕ Tambah Pengeluaran
+                </h3>
+                <form id="formTransaksi" onsubmit="tambahTransaksi(event)" class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Tanggal</label>
+                        <input type="date" id="txTanggal" required class="w-full p-2.5 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-[#1F497D] focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Deskripsi Pengeluaran</label>
+                        <input type="text" id="txDeskripsi" placeholder="misal: Siomay / Kopi / Top Up" required class="w-full p-2.5 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-[#1F497D] focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Kategori</label>
+                        <select id="txKategori" class="w-full p-2.5 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-[#1F497D] focus:outline-none bg-white">
+                            <option value="Kebutuhan">Kebutuhan (50%)</option>
+                            <option value="Keinginan">Keinginan (20%)</option>
+                            <option value="Investasi">Investasi Pluang (30%)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Nominal (Rp)</label>
+                        <input type="number" id="txNominal" placeholder="0" min="1" required class="w-full p-2.5 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-[#1F497D] focus:outline-none font-bold">
+                    </div>
+                    <button type="submit" class="w-full bg-[#1F497D] hover:bg-opacity-90 text-white font-bold p-3 rounded-xl transition duration-200 text-sm cursor-pointer shadow-sm">
+                        Simpan Catatan
+                    </button>
+                </form>
+            </div>
+
+            <!-- Grafik Portofolio Pluang -->
+            <div class="bg-white p-5 rounded-2xl shadow-xs border border-slate-200 lg:col-span-2 flex flex-col justify-between">
+                <div>
+                    <h3 class="text-md font-bold text-[#1F497D]">📈 Detil Pecahan Portofolio Pluang</h3>
+                    <p class="text-xs text-slate-400">Otomatis membagi pos investasi ke dalam target instrumen</p>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-center mt-4">
+                    <div class="max-w-[220px] mx-auto w-full">
+                        <canvas id="chartPluang"></canvas>
+                    </div>
+                    <!-- Legend Kustom dengan Angka Otomatis -->
+                    <div class="space-y-2 text-xs">
+                        <div class="flex justify-between p-2 bg-slate-50 rounded-lg border-l-4 border-blue-600">
+                            <span class="font-medium text-slate-600">🏦 Reksadana Pasar Uang (30%)</span>
+                            <span id="txtRDPU" class="font-bold text-slate-800">Rp 0</span>
+                        </div>
+                        <div class="flex justify-between p-2 bg-slate-50 rounded-lg border-l-4 border-sky-400">
+                            <span class="font-medium text-slate-600">🛡️ Reksadana Obligasi (25%)</span>
+                            <span id="txtRDO" class="font-bold text-slate-800">Rp 0</span>
+                        </div>
+                        <div class="flex justify-between p-2 bg-slate-50 rounded-lg border-l-4 border-indigo-500">
+                            <span class="font-medium text-slate-600">💻 Saham Microsoft / MSFT (25%)</span>
+                            <span id="txtMSFT" class="font-bold text-slate-800">Rp 0</span>
+                        </div>
+                        <div class="flex justify-between p-2 bg-slate-50 rounded-lg border-l-4 border-amber-500">
+                            <span class="font-medium text-slate-600">🪙 Bitcoin / BTC (20%)</span>
+                            <span id="txtBTC" class="font-bold text-slate-800">Rp 0</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ROW 4: TABEL RIWAYAT LOG -->
+        <section class="bg-white p-5 rounded-2xl shadow-xs border border-slate-200">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-md font-bold text-[#1F497D]">📋 Riwayat Transaksi Pengeluaran</h3>
+                <button onclick="resetData()" class="text-xs text-rose-600 hover:underline font-semibold cursor-pointer">🗑️ Hapus Semua Data</button>
+            </div>
+            <div class="overflow-x-auto rounded-xl border border-slate-200">
+                <table class="w-full text-left border-collapse text-sm">
+                    <thead>
+                        <tr class="bg-slate-100 text-slate-600 font-semibold border-b border-slate-200">
+                            <th class="p-3">Tanggal</th>
+                            <th class="p-3">Deskripsi</th>
+                            <th class="p-3 text-center">Kategori</th>
+                            <th class="p-3 text-right">Nominal Pengeluaran</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tabelLog" class="divide-y divide-slate-100">
+                        <!-- Data diisi oleh JavaScript -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <!-- JAVASCRIPT LOGIC -->
+    <script>
+        // Set tanggal default hari ini ke form input
+        document.getElementById('txTanggal').value = new Date().toISOString().split('T')[0];
+
+        // Database bawaan lokal di browser (Local Storage) agar data tidak hilang saat di-refresh
+        let dataTransaksi = JSON.parse(localStorage.getItem('fintrack_tx')) || [
+            { tanggal: '2026-05-01', deskripsi: 'Makan siang di kantin', kategori: 'Kebutuhan', nominal: 25000 },
+            { tanggal: '2026-05-02', deskripsi: 'Kopi susu sore', kategori: 'Keinginan', nominal: 18000 },
+            { tanggal: '2026-05-03', deskripsi: 'Bensin motor', kategori: 'Kebutuhan', nominal: 20000 },
+            { tanggal: '2026-05-03', deskripsi: 'Top-up Pluang (Investasi)', kategori: 'Investasi', nominal: 120000 }
+        ];
+
+        let chartInstance = null;
+
+        function formatRupiah(angka) {
+            return 'Rp ' + angka.toLocaleString('id-ID');
+        }
+
+        function updateAlokasi() {
+            const uangSaku = parseFloat(document.getElementById('inputUangSaku').value) || 0;
+
+            // Pagu Awal
+            const paguKebutuhan = uangSaku * 0.50;
+            const paguKeinginan = uangSaku * 0.20;
+            const paguInvestasi = uangSaku * 0.30;
+
+            // Hitung Pengeluaran per Kategori
+            let totalExKebutuhan = 0;
+            let totalExKeinginan = 0;
+            let totalExInvestasi = 0;
+
+            dataTransaksi.forEach(tx => {
+                if (tx.kategori === 'Kebutuhan') totalExKebutuhan += tx.nominal;
+                if (tx.kategori === 'Keinginan') totalExKeinginan += tx.nominal;
+                if (tx.kategori === 'Investasi') totalExInvestasi += tx.nominal;
+            });
+
+            // Update Teks Metrik di HTML
+            document.getElementById('paguKebutuhan').innerText = `Pagu awal: ${formatRupiah(paguKebutuhan)}`;
+            document.getElementById('paguKeinginan').innerText = `Pagu awal: ${formatRupiah(paguKeinginan)}`;
+            document.getElementById('targetInvestasi').innerText = `Target alokasi: ${formatRupiah(paguInvestasi)}`;
+
+            document.getElementById('sisaKebutuhan').innerText = formatRupiah(paguKebutuhan - totalExKebutuhan);
+            document.getElementById('sisaKeinginan').innerText = formatRupiah(paguKeinginan - totalExKeinginan);
+            document.getElementById('totalInvestasi').innerText = formatRupiah(totalExInvestasi);
+
+            // Hitung distribusi pecahan Pluang dari dana yang SUDAH di-investasikan
+            const rdpu = totalExInvestasi * 0.30;
+            const rdo = totalExInvestasi * 0.25;
+            const msft = totalExInvestasi * 0.25;
+            const btc = totalExInvestasi * 0.20;
+
+            document.getElementById('txtRDPU').innerText = formatRupiah(rdpu);
+            document.getElementById('txtRDO').innerText = formatRupiah(rdo);
+            document.getElementById('txtMSFT').innerText = formatRupiah(msft);
+            document.getElementById('txtBTC').innerText = formatRupiah(btc);
+
+            // Render Ulang Tabel Riwayat
+            renderTabel();
+
+            // Render Ulang Chart Interaktif
+            renderChart(rdpu, rdo, msft, btc);
+        }
+
+        function renderTabel() {
+            const tbody = document.getElementById('tabelLog');
+            tbody.innerHTML = '';
+
+            // Menampilkan data dari yang paling baru di atas
+            [...dataTransaksi].reverse().forEach(tx => {
+                let badgeColor = 'bg-emerald-100 text-emerald-800';
+                if(tx.kategori === 'Keinginan') badgeColor = 'bg-amber-100 text-amber-800';
+                if(tx.kategori === 'Investasi') badgeColor = 'bg-sky-100 text-sky-800';
+
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-slate-50 transition';
+                tr.innerHTML = `
+                    <td class="p-3 text-slate-500 text-xs">${tx.tanggal}</td>
+                    <td class="p-3 font-semibold text-slate-700">${tx.deskripsi}</td>
+                    <td class="p-3 text-center"><span class="px-2.5 py-1 rounded-full text-xs font-bold ${badgeColor}">${tx.kategori}</span></td>
+                    <td class="p-3 text-right font-bold text-slate-800">${formatRupiah(tx.nominal)}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function renderChart(rdpu, rdo, msft, btc) {
+            const ctx = document.getElementById('chartPluang').getContext('2d');
+            
+            if (chartInstance) {
+                chartInstance.destroy(); // Hapus chart lama agar tidak tumpang tindih
+            }
+
+            // Jika belum ada dana investasi masuk, buat data visual dummy proporsional agar grafik tidak kosong
+            const hasData = (rdpu + rdo + msft + btc) > 0;
+            const chartData = hasData ? [rdpu, rdo, msft, btc] : [30, 25, 25, 20];
+
+            chartInstance = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['RDPU', 'RDO', 'MSFT', 'BTC'],
+                    datasets: [{
+                        data: chartData,
+                        backgroundColor: ['#2563eb', '#38bdf8', '#6366f1', '#f59e0b'],
+                        borderWidth: 2,
+                        hoverOffset: 4
+                    }]
+                },
+                options: {
+                    plugins: {
+                        legend: { display: false } // Sembunyikan default legend karena sudah kita buat custom di kanan
+                    },
+                    cutout: '60%'
+                }
+            });
+        }
+
+        function tambahTransaksi(e) {
+            e.preventDefault();
+            const tanggal = document.getElementById('txTanggal').value;
+            const deskripsi = document.getElementById('txDeskripsi').value;
+            const kategori = document.getElementById('txKategori').value;
+            const nominal = parseFloat(document.getElementById('txNominal').value) || 0;
+
+            dataTransaksi.push({ tanggal, deskripsi, kategori, nominal });
+            localStorage.setItem('fintrack_tx', JSON.stringify(dataTransaksi));
+
+            // Reset Form Input saja, Tanggal tetap dipertahankan hari ini
+            document.getElementById('txDeskripsi').value = '';
+            document.getElementById('txNominal').value = '';
+
+            updateAlokasi();
+        }
+
+        function resetData() {
+            if (confirm('Apakah kamu yakin ingin mengosongkan semua catatan pengeluaran?')) {
+                dataTransaksi = [];
+                localStorage.setItem('fintrack_tx', JSON.stringify(dataTransaksi));
+                updateAlokasi();
+            }
+        }
+
+        // Jalankan kalkulasi pertama kali saat file dibuka
+        updateAlokasi();
+    </script>
+</body>
+</html>
